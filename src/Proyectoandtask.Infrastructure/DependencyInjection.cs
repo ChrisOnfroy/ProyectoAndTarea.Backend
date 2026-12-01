@@ -91,6 +91,7 @@ public static class DependencyInjection
         services.AddScoped<ITareaRepository, TareaRepository>();
         services.AddScoped<IUnitOfWork, UnitOfWork>();
         services.AddScoped<IAuthService, IdentityAuthService>();
+        services.AddScoped<IPerfilService, PerfilService>();
 
         return services;
     }

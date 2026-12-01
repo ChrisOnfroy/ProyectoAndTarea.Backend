@@ -1,8 +1,11 @@
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Testcontainers.PostgreSql;
+using Proyectoandtask.Application.Interfaces;
 using Proyectoandtask.Infrastructure.Context;
 
 namespace Proyectandtask.Api.IntegrationTests;
@@ -76,5 +79,10 @@ public sealed class ApiWebApplicationFactory : WebApplicationFactory<global::Pro
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Development");
+        builder.ConfigureTestServices(services =>
+        {
+            services.RemoveAll<IAlmacenImagenes>();
+            services.AddSingleton<IAlmacenImagenes, FakeAlmacenImagenes>();
+        });
     }
 }
