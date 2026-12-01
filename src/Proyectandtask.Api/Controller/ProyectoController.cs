@@ -67,6 +67,31 @@ public sealed class ProyectoController : ControllerBase
         return proyecto is null ? NotFound() : Ok(proyecto);
     }
 
+    [HttpPut("{id:guid}/imagen")]
+    [Consumes("multipart/form-data")]
+    [RequestSizeLimit(LimitesSubida.MaximoPeticionBytes)]
+    [ProducesResponseType(typeof(ProyectoResponseDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<ProyectoResponseDto>> UploadImage(
+        Guid id,
+        IFormFile archivo,
+        CancellationToken cancellationToken)
+    {
+        await using var contenido = archivo.OpenReadStream();
+        var proyecto = await _proyectoService.SubirImagenAsync(id, contenido, cancellationToken);
+        return proyecto is null ? NotFound() : Ok(proyecto);
+    }
+
+    [HttpDelete("{id:guid}/imagen")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> DeleteImage(Guid id, CancellationToken cancellationToken)
+    {
+        var deleted = await _proyectoService.EliminarImagenAsync(id, cancellationToken);
+        return deleted ? NoContent() : NotFound();
+    }
+
     [HttpDelete("{id:guid}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]

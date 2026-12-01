@@ -16,7 +16,7 @@ public sealed class ServiceRequirementTests
         var proyectos = new FakeProyectoRepository();
         var tareas = new FakeTareaRepository();
         var unidadDeTrabajo = new FakeUnitOfWork(proyectos, tareas);
-        var servicio = new ProyectoService(proyectos, tareas, unidadDeTrabajo, new FakeCurrentUser());
+        var servicio = new ProyectoService(proyectos, tareas, unidadDeTrabajo, new FakeCurrentUser(), new FakeAlmacenImagenes());
         var fechaInicio = DateTime.UtcNow.Date;
         var request = new ProyectoRequestDto
         {
@@ -40,7 +40,7 @@ public sealed class ServiceRequirementTests
     {
         var proyectos = new FakeProyectoRepository { NombreExiste = true };
         var tareas = new FakeTareaRepository();
-        var servicio = new ProyectoService(proyectos, tareas, new FakeUnitOfWork(proyectos, tareas), new FakeCurrentUser());
+        var servicio = new ProyectoService(proyectos, tareas, new FakeUnitOfWork(proyectos, tareas), new FakeCurrentUser(), new FakeAlmacenImagenes());
         var fechaInicio = DateTime.UtcNow.Date;
         var request = new ProyectoRequestDto
         {
@@ -59,7 +59,7 @@ public sealed class ServiceRequirementTests
     {
         var proyectos = new FakeProyectoRepository();
         var tareas = new FakeTareaRepository();
-        var servicio = new ProyectoService(proyectos, tareas, new FakeUnitOfWork(proyectos, tareas), new FakeCurrentUser());
+        var servicio = new ProyectoService(proyectos, tareas, new FakeUnitOfWork(proyectos, tareas), new FakeCurrentUser(), new FakeAlmacenImagenes());
         var fechaInicio = DateTime.UtcNow.Date;
         var request = new ProyectoRequestDto
         {
@@ -118,7 +118,7 @@ public sealed class ServiceRequirementTests
         var proyecto = new Proyecto { Id = Guid.NewGuid() };
         var proyectos = new FakeProyectoRepository { Proyecto = proyecto };
         var tareas = new FakeTareaRepository { Conteos = (4, 3) };
-        var servicio = new ProyectoService(proyectos, tareas, new FakeUnitOfWork(proyectos, tareas), new FakeCurrentUser());
+        var servicio = new ProyectoService(proyectos, tareas, new FakeUnitOfWork(proyectos, tareas), new FakeCurrentUser(), new FakeAlmacenImagenes());
 
         var avance = await servicio.ObtenerAvancePorcentajeAsync(proyecto.Id);
 
@@ -131,7 +131,7 @@ public sealed class ServiceRequirementTests
         var proyecto = new Proyecto { Id = Guid.NewGuid() };
         var proyectos = new FakeProyectoRepository { Proyecto = proyecto };
         var tareas = new FakeTareaRepository { Conteos = (0, 0) };
-        var servicio = new ProyectoService(proyectos, tareas, new FakeUnitOfWork(proyectos, tareas), new FakeCurrentUser());
+        var servicio = new ProyectoService(proyectos, tareas, new FakeUnitOfWork(proyectos, tareas), new FakeCurrentUser(), new FakeAlmacenImagenes());
 
         var avance = await servicio.ObtenerAvancePorcentajeAsync(proyecto.Id);
 
@@ -144,12 +144,29 @@ public sealed class ServiceRequirementTests
         var proyecto = new Proyecto { Id = Guid.NewGuid() };
         var proyectos = new FakeProyectoRepository { Proyecto = proyecto };
         var tareas = new FakeTareaRepository { TieneSinCompletar = true };
-        var servicio = new ProyectoService(proyectos, tareas, new FakeUnitOfWork(proyectos, tareas), new FakeCurrentUser());
+        var servicio = new ProyectoService(proyectos, tareas, new FakeUnitOfWork(proyectos, tareas), new FakeCurrentUser(), new FakeAlmacenImagenes());
 
         var exception = await Assert.ThrowsAsync<DomainException>(() => servicio.EliminarAsync(proyecto.Id));
 
         Assert.Equal("No se puede eliminar un proyecto que tiene tareas sin completar.", exception.Message);
         Assert.False(proyectos.DeleteCalled);
+    }
+
+    [Fact]
+    public async Task SubirImagenAsync_ReemplazaLaPortadaYBorraLaAnterior()
+    {
+        var proyecto = new Proyecto { Id = Guid.NewGuid(), ImagenPath = "proyectos/anterior.png" };
+        var proyectos = new FakeProyectoRepository { Proyecto = proyecto };
+        var tareas = new FakeTareaRepository();
+        var almacen = new FakeAlmacenImagenes();
+        var servicio = new ProyectoService(proyectos, tareas, new FakeUnitOfWork(proyectos, tareas), new FakeCurrentUser(), almacen);
+        var jpg = new MemoryStream(new byte[] { 0xFF, 0xD8, 0xFF, 0xE0 });
+
+        var resultado = await servicio.SubirImagenAsync(proyecto.Id, jpg);
+
+        Assert.NotNull(resultado?.ImagenUrl);
+        Assert.StartsWith($"proyectos/{proyecto.Id}/", proyecto.ImagenPath);
+        Assert.Equal("proyectos/anterior.png", Assert.Single(almacen.Eliminadas));
     }
 
     [Fact]
@@ -290,6 +307,22 @@ public sealed class ServiceRequirementTests
             SaveChangesCount++;
             return Task.FromResult(1);
         }
+    }
+
+    private sealed class FakeAlmacenImagenes : IAlmacenImagenes
+    {
+        public List<string> Eliminadas { get; } = [];
+
+        public Task SubirAsync(string ruta, Stream contenido, string contentType, CancellationToken cancellationToken = default) =>
+            Task.CompletedTask;
+
+        public Task IntentarEliminarAsync(string ruta)
+        {
+            Eliminadas.Add(ruta);
+            return Task.CompletedTask;
+        }
+
+        public string? ObtenerUrl(string? ruta) => ruta is null ? null : $"https://imagenes.test/{ruta}";
     }
 
     private sealed class FakeCurrentUser : ICurrentUser

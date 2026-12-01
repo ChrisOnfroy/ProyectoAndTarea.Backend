@@ -12,17 +12,20 @@ public class ProyectoService : IProyectoService
     private readonly ITareaRepository _tareaRepository;
     private readonly IUnitOfWork _unitOfWork;
     private readonly ICurrentUser _currentUser;
+    private readonly IAlmacenImagenes _almacen;
 
     public ProyectoService(
         IProyectoRepository proyectoRepository,
         ITareaRepository tareaRepository,
         IUnitOfWork unitOfWork,
-        ICurrentUser currentUser)
+        ICurrentUser currentUser,
+        IAlmacenImagenes almacen)
     {
         _proyectoRepository = proyectoRepository;
         _tareaRepository = tareaRepository;
         _unitOfWork = unitOfWork;
         _currentUser = currentUser;
+        _almacen = almacen;
     }
 
     public async Task<ProyectoResponseDto> CrearAsync(ProyectoRequestDto request, CancellationToken cancellationToken = default)
@@ -139,14 +142,68 @@ public class ProyectoService : IProyectoService
         return true;
     }
 
-    private static ProyectoResponseDto MapToDto(Proyecto proyecto) => new()
+    public async Task<ProyectoResponseDto?> SubirImagenAsync(
+        Guid id,
+        Stream contenido,
+        CancellationToken cancellationToken = default)
+    {
+        var ownerId = _currentUser.UserId;
+        var proyecto = await _proyectoRepository.GetProyectoAsync(id, ownerId, cancellationToken);
+        if (proyecto is null) return null;
+
+        using var imagen = await ValidadorImagenes.ValidarAsync(contenido, cancellationToken);
+        var rutaAnterior = proyecto.ImagenPath;
+        var rutaNueva = $"proyectos/{proyecto.Id}/{Guid.NewGuid():N}{imagen.Extension}";
+
+        await _almacen.SubirAsync(rutaNueva, imagen.Contenido, imagen.ContentType, cancellationToken);
+
+        try
+        {
+            await GuardarImagenAsync(proyecto, rutaNueva, cancellationToken);
+        }
+        catch
+        {
+            await _almacen.IntentarEliminarAsync(rutaNueva);
+            throw;
+        }
+
+        if (rutaAnterior is not null)
+            await _almacen.IntentarEliminarAsync(rutaAnterior);
+
+        return MapToDto(proyecto);
+    }
+
+    public async Task<bool> EliminarImagenAsync(Guid id, CancellationToken cancellationToken = default)
+    {
+        var ownerId = _currentUser.UserId;
+        var proyecto = await _proyectoRepository.GetProyectoAsync(id, ownerId, cancellationToken);
+        if (proyecto is null) return false;
+
+        var rutaAnterior = proyecto.ImagenPath;
+        if (rutaAnterior is null) return true;
+
+        await GuardarImagenAsync(proyecto, null, cancellationToken);
+        await _almacen.IntentarEliminarAsync(rutaAnterior);
+        return true;
+    }
+
+    private async Task GuardarImagenAsync(Proyecto proyecto, string? ruta, CancellationToken cancellationToken)
+    {
+        proyecto.ImagenPath = ruta;
+        proyecto.SetUpdatedAt();
+        await _proyectoRepository.UpdateAsync(proyecto, cancellationToken);
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
+    }
+
+    private ProyectoResponseDto MapToDto(Proyecto proyecto) => new()
     {
         Id = proyecto.Id,
         Name = proyecto.Name,
         Description = proyecto.Description,
         FechaCreacion = proyecto.FechaCreacion,
         FechaInicio =proyecto.FechaInicio,
-        FechaFinalizacion = proyecto.FechaFinalizacion
+        FechaFinalizacion = proyecto.FechaFinalizacion,
+        ImagenUrl = _almacen.ObtenerUrl(proyecto.ImagenPath)
     };
 
     private static void ValidarFechas(DateTime fechaInicio, DateTime fechaFinalizacion)

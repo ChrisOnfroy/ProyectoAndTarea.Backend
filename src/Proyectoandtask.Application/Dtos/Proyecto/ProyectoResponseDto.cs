@@ -8,4 +8,5 @@ public class ProyectoResponseDto
     public DateTime FechaCreacion { get; set; }
     public DateTime FechaInicio { get; set; }
     public DateTime FechaFinalizacion { get; set; }
+    public string? ImagenUrl { get; set; }
 }

@@ -11,4 +11,9 @@ public interface IProyectoService
     Task<ProyectoResponseDto?> ActualizarAsync(Guid id, ProyectoRequestDto request, CancellationToken cancellationToken = default);
     /// <returns><see langword="true"/> si se eliminó el proyecto; <see langword="false"/> si no existe.</returns>
     Task<bool> EliminarAsync(Guid id, CancellationToken cancellationToken = default);
+
+    /// <summary>Sube o reemplaza la portada. Devuelve <c>null</c> si el proyecto no existe o es ajeno.</summary>
+    Task<ProyectoResponseDto?> SubirImagenAsync(Guid id, Stream contenido, CancellationToken cancellationToken = default);
+
+    Task<bool> EliminarImagenAsync(Guid id, CancellationToken cancellationToken = default);
 }
