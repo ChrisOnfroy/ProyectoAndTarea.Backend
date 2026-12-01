@@ -11,6 +11,7 @@ using Proyectoandtask.Application;
 using Proyectoandtask.Infrastructure;
 using Proyectoandtask.Infrastructure.Identity;
 using Proyectoandtask.Infrastructure.Services;
+using Proyectoandtask.Infrastructure.Storage;
 using Proyectoandtask.Application.Interfaces;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -29,6 +30,9 @@ builder.Services.AddApplicationServices();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ICurrentUser, CurrentUser>();
 builder.Services.AddInfrastructureServices(connectionString, jwtOptions);
+builder.Services.AddAlmacenImagenes(
+    builder.Configuration.GetSection(AzureStorageOptions.SectionName).Get<AzureStorageOptions>()
+    ?? new AzureStorageOptions());
 builder.Services.AddHealthChecks()
     .AddCheck<PostgreSqlHealthCheck>("postgresql");
 builder.Services.AddScoped<DemoDataSeeder>();

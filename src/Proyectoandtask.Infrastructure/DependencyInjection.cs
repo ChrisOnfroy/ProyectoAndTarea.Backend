@@ -11,6 +11,7 @@ using Proyectoandtask.Infrastructure.Context;
 using Proyectoandtask.Infrastructure.Identity;
 using Proyectoandtask.Infrastructure.Repositories;
 using Proyectoandtask.Infrastructure.Services;
+using Proyectoandtask.Infrastructure.Storage;
 
 namespace Proyectoandtask.Infrastructure;
 
@@ -90,6 +91,20 @@ public static class DependencyInjection
         services.AddScoped<ITareaRepository, TareaRepository>();
         services.AddScoped<IUnitOfWork, UnitOfWork>();
         services.AddScoped<IAuthService, IdentityAuthService>();
+
+        return services;
+    }
+
+    /// <summary>Registra el almacenamiento de imágenes en Azure Blob Storage.</summary>
+    public static IServiceCollection AddAlmacenImagenes(
+        this IServiceCollection services,
+        AzureStorageOptions options)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        ArgumentNullException.ThrowIfNull(options);
+
+        services.AddSingleton(options);
+        services.AddSingleton<IAlmacenImagenes, AzureAlmacenImagenes>();
 
         return services;
     }
