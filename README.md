@@ -286,6 +286,55 @@ Para usar HTTPS (`https://localhost:7178`), ejecuta con `--launch-profile https`
 
 ---
 
+## 🖼️ Imágenes (Azure Blob Storage)
+
+Las imágenes se guardan en Azure Blob Storage. La base de datos solo guarda su ruta (`FotoPath` del usuario e `ImagenPath` del proyecto).
+
+### Configuración
+
+| Clave | Variable de entorno | Detalle |
+|---|---|---|
+| `AzureStorage:ConnectionString` | `AzureStorage__ConnectionString` | Cadena de conexión con la clave de la cuenta |
+| `AzureStorage:ContainerName` | `AzureStorage__ContainerName` | Nombre de un contenedor **ya creado** y privado |
+
+En local, usa User Secrets. En Azure, define las variables de entorno en el App Service.
+
+```bash
+API=src/Proyectandtask.Api
+
+dotnet user-secrets set "AzureStorage:ConnectionString" "<cadena-de-conexion>" --project $API
+dotnet user-secrets set "AzureStorage:ContainerName" "<nombre-del-contenedor>" --project $API
+```
+
+La API arranca sin esta configuración, pero falla con `500` al subir imágenes o al consultar un usuario o proyecto que ya tenga una. Managed Identity no está soportada.
+
+Antes de desplegar esta función, [aplica las migraciones](#4-aplicar-las-migraciones) en la base de datos de producción.
+
+### Endpoints
+
+Todos requieren autenticación. Para subir, envía `multipart/form-data` con el campo `archivo`.
+
+| Método | Ruta | Descripción |
+|:-:|---|---|
+| 🔵 `GET` | `/api/v1/perfil` | Consulta tu perfil |
+| 🟠 `PUT` | `/api/v1/perfil/foto` | Sube o reemplaza tu foto |
+| 🔴 `DELETE` | `/api/v1/perfil/foto` | Quita tu foto |
+| 🟠 `PUT` | `/api/v1/proyectos/{id}/imagen` | Sube o reemplaza la portada de un proyecto propio |
+| 🔴 `DELETE` | `/api/v1/proyectos/{id}/imagen` | Quita la portada |
+
+```bash
+curl -X PUT http://localhost:5000/api/v1/perfil/foto \
+  -H "Authorization: Bearer $TOKEN" \
+  -F "archivo=@foto.png"
+```
+
+- Formatos JPG, PNG y WebP, detectados por los primeros bytes del archivo. La imagen no se decodifica ni se recomprime.
+- Tamaño máximo: 2 MB.
+- `fotoUrl` e `imagenUrl` son URL de lectura que expiran en 30 minutos. No las guardes; vuelve a consultar la API.
+- Al reemplazar una imagen o eliminar un proyecto, se intenta borrar el archivo anterior. Si falla, queda registrado en los logs.
+
+---
+
 ## 📡 Referencia de la API
 
 `/api/auth/*` y `/health` son públicos. Los endpoints de proyectos y tareas exigen este encabezado:
