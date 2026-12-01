@@ -173,6 +173,10 @@ namespace Proyectoandtask.Infrastructure.Migrations
                     b.Property<bool>("EmailConfirmed")
                         .HasColumnType("boolean");
 
+                    b.Property<string>("FotoPath")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
                     b.Property<bool>("LockoutEnabled")
                         .HasColumnType("boolean");
 

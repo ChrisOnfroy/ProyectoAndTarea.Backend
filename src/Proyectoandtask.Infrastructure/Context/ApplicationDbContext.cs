@@ -27,6 +27,10 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser, IdentityR
             .HasDatabaseName("EmailIndex")
             .IsUnique();
 
+        builder.Entity<ApplicationUser>()
+            .Property(user => user.FotoPath)
+            .HasMaxLength(300);
+
         builder.ApplyConfigurationsFromAssembly(Assembly.GetExecutingAssembly());
     }
 }
