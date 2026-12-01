@@ -8,6 +8,9 @@ public class Proyecto : BaseEntity
     public string? Description { get; set; }
 
     public Guid? OwnerId { get; set; }
+
+    /// <summary>Ruta de la portada en el almacenamiento de imágenes.</summary>
+    public string? ImagenPath { get; set; }
     
     public DateTime FechaCreacion { get; set; } = DateTime.UtcNow;
 

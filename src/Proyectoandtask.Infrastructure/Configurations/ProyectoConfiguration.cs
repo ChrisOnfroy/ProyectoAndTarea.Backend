@@ -30,6 +30,9 @@ public sealed class ProyectoConfiguration : IEntityTypeConfiguration<Proyecto>
         builder.Property(proyecto => proyecto.Description)
             .HasMaxLength(1000);
 
+        builder.Property(proyecto => proyecto.ImagenPath)
+            .HasMaxLength(300);
+
         builder.Property(proyecto => proyecto.FechaCreacion)
             .IsRequired();
 
