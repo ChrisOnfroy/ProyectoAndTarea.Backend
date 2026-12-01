@@ -137,8 +137,13 @@ public class ProyectoService : IProyectoService
             throw new DomainException("No se puede eliminar un proyecto que tiene tareas sin completar.");
         }
         
+        var rutaImagen = proyecto.ImagenPath;
         await _proyectoRepository.DeleteAsync(proyecto, cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        if (rutaImagen is not null)
+            await _almacen.IntentarEliminarAsync(rutaImagen);
+
         return true;
     }
 

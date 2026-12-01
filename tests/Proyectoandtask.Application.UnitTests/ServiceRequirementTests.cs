@@ -169,6 +169,29 @@ public sealed class ServiceRequirementTests
         Assert.Equal("proyectos/anterior.png", Assert.Single(almacen.Eliminadas));
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task EliminarAsync_SoloBorraLaPortadaSiSeEliminaElProyecto(bool tieneTareasSinCompletar)
+    {
+        var proyecto = new Proyecto { Id = Guid.NewGuid(), ImagenPath = "proyectos/portada.png" };
+        var proyectos = new FakeProyectoRepository { Proyecto = proyecto };
+        var tareas = new FakeTareaRepository { TieneSinCompletar = tieneTareasSinCompletar };
+        var almacen = new FakeAlmacenImagenes();
+        var servicio = new ProyectoService(proyectos, tareas, new FakeUnitOfWork(proyectos, tareas), new FakeCurrentUser(), almacen);
+
+        if (tieneTareasSinCompletar)
+        {
+            await Assert.ThrowsAsync<DomainException>(() => servicio.EliminarAsync(proyecto.Id));
+            Assert.Empty(almacen.Eliminadas);
+        }
+        else
+        {
+            Assert.True(await servicio.EliminarAsync(proyecto.Id));
+            Assert.Equal("proyectos/portada.png", Assert.Single(almacen.Eliminadas));
+        }
+    }
+
     [Fact]
     public async Task CambiarEstadoAsync_ActualizaEstadoYFechaDeModificacion()
     {
